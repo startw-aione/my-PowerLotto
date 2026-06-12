@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>樂透雲端對映選號器</title>
+    <style>
+        :root {
+            --power-color: #e74c3c;
+            --lotto-color: #2980b9;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --current-theme: #e74c3c;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        /* 頁籤切換樣式 */
+        .tabs {
+            display: flex;
+            background: #eee;
+            border-radius: 30px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 26px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: transparent;
+            color: #7f8c8d;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab.active[data-type="power"] {
+            background: var(--power-color);
+            color: white;
+        }
+
+        .tab.active[data-type="lotto"] {
+            background: var(--lotto-color);
+            color: white;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            color: var(--current-theme);
+            margin-bottom: 8px;
+            transition: color 0.3s;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+            border-left: 4px solid var(--current-theme);
+            text-align: left;
+            transition: border-color 0.3s;
+        }
+
+        .btn {
+            background: var(--current-theme);
+            color: white;
+            border: none;
+            padding: 16px 28px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
+        }
+
+        .result-area {
+            margin-top: 28px;
+            border-top: 1px dashed #bdc3c7;
+            padding-top: 20px;
+            display: none;
+        }
+
+        .index-text {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 12px;
+        }
+
+        .index-highlight {
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 1.05rem;
+        }
+        
+        .power-idx { color: var(--power-color); }
+        .lotto-idx { color: var(--lotto-color); }
+
+        .ball-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .ball {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.15rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+            transition: all 0.3s;
+        }
+
+        /* 威力彩球 */
+        .ball-power-a {
+            background: radial-gradient(circle at 30% 30%, #ff7675, #d63031);
+            color: white;
+        }
+        .ball-power-b {
+            background: radial-gradient(circle at 30% 30%, #ffeaa7, #fdcb6e);
+            color: #2d3436;
+            border: 2px solid #f1c40f;
+            margin-left: 6px;
+        }
+
+        /* 大樂透球 */
+        .ball-lotto {
+            background: radial-gradient(circle at 30% 30%, #5dade2, #2980b9);
+            color: white;
+        }
+
+        .zone-tip {
+            font-size: 0.8rem;
+            color: #95a5a6;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab active" data-type="power" onclick="switchGame('power')">威力彩</button>
+        <button class="tab" data-type="lotto" onclick="switchGame('lotto')">大樂透</button>
+    </div>
+
+    <h1 id="gameTitle">威力彩雲端對映選號器</h1>
+    <div class="subtitle" id="gameSubtitle">1 ~ 22,085,448 總組合純亂數對映</div>
+    
+    <div class="info-box" id="infoBox">
+        💡 <strong>威力彩方程：</strong>不逐個球隨機，直接從全台彩 2,208 萬組排列中，用加密亂數（Crypto API）抽出一組索引值，再精密逆向解算還原為號碼。
+    </div>
+
+    <button class="btn" id="actionBtn" onclick="generateNumbers()">🎰 威力彩亂數抽樣</button>
+
+    <div class="result-area" id="resultArea">
+        <div class="index-text">
+            抽取總組合索引：<span class="index-highlight" id="indexDisplay">#0</span>
+        </div>
+        <div class="zone-tip" id="zoneTip">【第一區】&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;【第二區】</div>
+        <div class="ball-container" id="ballContainer"></div>
+    </div>
+</div>
+
+<script>
+    let currentGame = 'power';
+
+    function combination(n, k) {
+        if (k < 0 || k > n) return 0;
+        if (k === 0 || k === n) return 1;
+        let c = 1;
+        for (let i = 1; i <= k; i++) {
+            c = c * (n - i + 1) / i;
+        }
+        return Math.round(c);
+    }
+
+    function decodeCombination(index, totalBalls, needCount) {
+        let numbers = [];
+        let nextIndex = index;
+        let currentBall = 1;
+        
+        for (let slotsLeft = needCount; slotsLeft > 0; slotsLeft--) {
+            while (true) {
+                let c = combination(totalBalls - currentBall, slotsLeft - 1);
+                if (nextIndex < c) {
+                    numbers.push(currentBall);
+                    currentBall++;
+                    break;
+                } else {
+                    nextIndex -= c;
+                    currentBall++;
+                }
+            }
+        }
+        return numbers;
+    }
+
+    function switchGame(game) {
+        currentGame = game;
+        const root = document.documentElement;
+        
+        // 移除所有 active
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        // 加上當前 active
+        document.querySelector(`.tab[data-type="${game}"]`).classList.add('active');
+        // 隱藏上一次的結果
+        document.getElementById('resultArea').style.display = 'none';
+
+        if (game === 'power') {
+            root.style.setProperty('--current-theme', 'var(--power-color)');
+            document.getElementById('gameTitle').innerText = '威力彩雲端對映選號器';
+            document.getElementById('gameSubtitle').innerText = '1 ~ 22,085,448 總組合純亂數對映';
+            document.getElementById('infoBox').innerHTML = '💡 <strong>威力彩方程：</strong>不逐個球隨機，直接從全台彩 2,208 萬組排列中，用加密亂數（Crypto API）抽出一組索引值，再精密逆向解算還原為號碼。';
+            document.getElementById('actionBtn').innerText = '🎰 威力彩亂數抽樣';
+        } else {
+            root.style.setProperty('--current-theme', 'var(--lotto-color)');
+            document.getElementById('gameTitle').innerText = '大樂透雲端對映選號器';
+            document.getElementById('gameSubtitle').innerText = '1 ~ 13,983,816 總組合純亂數對映';
+            document.getElementById('infoBox').innerHTML = '💡 <strong>大樂透方程：</strong>直接從 1,398 萬種 49選6 的所有排列組合中，用 Crypto 加密亂數抽出一組中籤索引，再透過組合學公式逆向解算。';
+            document.getElementById('actionBtn').innerText = '🎰 大樂透亂數抽樣';
+        }
+    }
+
+    function generateNumbers() {
+        const cryptoArray = new Uint32Array(1);
+        window.crypto.getRandomValues(cryptoArray);
+        const container = document.getElementById('ballContainer');
+        container.innerHTML = '';
+
+        if (currentGame === 'power') {
+            const TOTAL_POWER = 22085448;
+            const luckyIndex = (cryptoArray[0] % TOTAL_POWER) + 1;
+            let baseIndex = luckyIndex - 1;
+            
+            let secondRegionNum = (baseIndex % 8) + 1;
+            let firstRegionIndex = Math.floor(baseIndex / 8);
+            let firstRegionNums = decodeCombination(firstRegionIndex, 38, 6);
+
+            document.getElementById('indexDisplay').className = 'index-highlight power-idx';
+            document.getElementById('indexDisplay').innerText = '#' + luckyIndex.toLocaleString();
+            document.getElementById('zoneTip').style.display = 'block';
+
+            firstRegionNums.forEach(num => {
+                const ball = document.createElement('div');
+                ball.className = 'ball ball-power-a';
+                ball.innerText = num.toString().padStart(2, '0');
+                container.appendChild(ball);
+            });
+
+            const ballB = document.createElement('div');
+            ballB.className = 'ball ball-power-b';
+            ballB.innerText = secondRegionNum.toString().padStart(2, '0');
+            container.appendChild(ballB);
+
+        } else {
+            const TOTAL_LOTTO = 13983816;
+            const luckyIndex = (cryptoArray[0] % TOTAL_LOTTO) + 1;
+            let baseIndex = luckyIndex - 1;
+            let lottoNums = decodeCombination(baseIndex, 49, 6);
+
+            document.getElementById('indexDisplay').className = 'index-highlight lotto-idx';
+            document.getElementById('indexDisplay').innerText = '#' + luckyIndex.toLocaleString();
+            document.getElementById('zoneTip').style.display = 'none';
+
+            lottoNums.forEach(num => {
+                const ball = document.createElement('div');
+                ball.className = 'ball ball-lotto';
+                ball.innerText = num.toString().padStart(2, '0');
+                container.appendChild(ball);
+            });
+        }
+
+        document.getElementById('resultArea').style.display = 'block';
+    }
+</script>
+</body>
+</html>
